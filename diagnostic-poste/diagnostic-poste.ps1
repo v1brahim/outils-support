@@ -1,0 +1,56 @@
+﻿# Résume l'état d'un PC Windows. Lecture seule.
+param([string]$Sortie)
+
+function Get-Alertes($e) {
+    foreach ($d in $e.Disques) {
+        if ($d.Pourcent -lt 10) { "Disque $($d.Nom) presque plein ($($d.Pourcent) % libre)" }
+    }
+    if ($e.Jours -ge 14) { "PC allumé depuis $($e.Jours) jours, un redémarrage peut aider" }
+    if ($e.MemoireLibre -lt 1) { "Moins de 1 Go de mémoire libre" }
+    if (-not $e.Passerelle) { "Pas de passerelle : câble, Wi-Fi ou DHCP à vérifier" }
+    elseif (-not $e.PasserelleRepond) { "La passerelle $($e.Passerelle) ne répond pas au ping" }
+    if (-not $e.Dns) { "La résolution DNS ne marche pas" }
+}
+
+function Get-Etat {
+    $os = Get-CimInstance Win32_OperatingSystem
+    $route = Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue |
+        Sort-Object RouteMetric | Select-Object -First 1
+    $ip = if ($route) { $route.NextHop }
+    @{
+        Poste            = $env:COMPUTERNAME
+        Windows          = "$($os.Caption) ($($os.BuildNumber))"
+        Jours            = ((Get-Date) - $os.LastBootUpTime).Days
+        MemoireLibre     = [math]::Round($os.FreePhysicalMemory / 1MB, 1)
+        MemoireTotale    = [math]::Round($os.TotalVisibleMemorySize / 1MB, 1)
+        Disques          = @(Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' | Where-Object Size | ForEach-Object {
+            @{ Nom = $_.DeviceID; Pourcent = [math]::Round(100 * $_.FreeSpace / $_.Size); LibreGo = [math]::Round($_.FreeSpace / 1GB) }
+        })
+        Passerelle       = $ip
+        PasserelleRepond = [bool]($ip -and (Test-Connection $ip -Count 1 -Quiet))
+        Dns              = [bool](Resolve-DnsName 'www.wikipedia.org' -QuickTimeout -ErrorAction SilentlyContinue)
+    }
+}
+
+function Format-Rapport($e) {
+    $reponse = @{ $true = 'répond'; $false = 'ne répond pas' }
+    "Poste            : $($e.Poste)"
+    "Windows          : $($e.Windows)"
+    "Allumé depuis    : $($e.Jours) jour(s)"
+    "Mémoire libre    : $($e.MemoireLibre) Go sur $($e.MemoireTotale) Go"
+    foreach ($d in $e.Disques) { "Disque $($d.Nom)        : $($d.Pourcent) % libre ($($d.LibreGo) Go)" }
+    if ($e.Passerelle) { "Passerelle       : $($e.Passerelle), $($reponse[$e.PasserelleRepond])" }
+    else { "Passerelle       : aucune" }
+    "DNS              : $($reponse[$e.Dns])"
+    ''
+    $alertes = @(Get-Alertes $e)
+    if ($alertes) { 'À regarder :'; $alertes | ForEach-Object { "- $_" } }
+    else { 'Rien à signaler.' }
+}
+
+# Chargé avec « . » (par test.ps1), le script définit les fonctions sans rien lancer.
+if ($MyInvocation.InvocationName -ne '.') {
+    $rapport = Format-Rapport (Get-Etat)
+    $rapport
+    if ($Sortie) { $rapport | Out-File $Sortie -Encoding utf8 }
+}
