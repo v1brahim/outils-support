@@ -1,7 +1,8 @@
 ﻿. "$PSScriptRoot\diagnostic-poste.ps1"
 
 function New-Etat { @{ Poste = 'TEST'; Windows = 'Windows'; Jours = 1; MemoireLibre = 4; MemoireTotale = 8
-    Disques = @(@{ Nom = 'C:'; Pourcent = 50; LibreGo = 100 }); Passerelle = '192.168.1.1'; PasserelleRepond = $true; Dns = $true } }
+    Disques = @(@{ Nom = 'C:'; Pourcent = 50; LibreGo = 100 }); Passerelle = '192.168.1.1'; PasserelleRepond = $true; Dns = $true
+    TelechargementsGo = 3.5; CorbeilleGo = 0 } }
 
 $script:echecs = 0
 function Test-Cas($nom, $changement, $attendu) {
@@ -18,5 +19,16 @@ Test-Cas 'jamais redémarré'    @{ Jours = 14 }                                
 Test-Cas 'peu de mémoire'      @{ MemoireLibre = 0.5 }                                   'Moins de 1 Go'
 Test-Cas 'câble débranché'     @{ Passerelle = $null; PasserelleRepond = $false }        'Pas de passerelle'
 Test-Cas 'DNS en panne'        @{ Dns = $false }                                         'La résolution DNS ne marche pas'
+Test-Cas 'Téléchargements'     @{}                                                       'Téléchargements  : 3.5 Go'
+Test-Cas 'corbeille vide'      @{}                                                       'Corbeille        : 0 Go'
+
+# Taille réelle : un dossier créé pour l'occasion, avec un sous-dossier et un dossier absent.
+$dossier = Join-Path $env:TEMP "test-diagnostic-$PID"
+New-Item -ItemType Directory "$dossier\sous dossier" -Force | Out-Null
+[IO.File]::WriteAllBytes("$dossier\a.bin", (New-Object byte[] 1000))
+[IO.File]::WriteAllBytes("$dossier\sous dossier\b.bin", (New-Object byte[] 24))
+$taille = Get-Taille $dossier, "$dossier\absent"
+if ($taille -eq 1024) { 'ok     taille d''un dossier' } else { "ECHEC  taille d'un dossier : $taille"; $script:echecs++ }
+Remove-Item $dossier -Recurse
 
 exit $script:echecs

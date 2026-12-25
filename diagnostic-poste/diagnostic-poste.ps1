@@ -12,20 +12,34 @@ function Get-Alertes($e) {
     if (-not $e.Dns) { "La résolution DNS ne marche pas" }
 }
 
+# Somme des fichiers des dossiers donnés, en octets. Un dossier absent compte pour 0.
+function Get-Taille([string[]]$chemins) {
+    [long](Get-ChildItem -LiteralPath $chemins -Recurse -Force -File -ErrorAction SilentlyContinue |
+        Measure-Object Length -Sum).Sum
+}
+
 function Get-Etat {
     $os = Get-CimInstance Win32_OperatingSystem
     $route = Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue |
         Sort-Object RouteMetric | Select-Object -First 1
     $ip = if ($route) { $route.NextHop }
+    $disques = @(Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' | Where-Object Size)
+    # Windows sait où est Téléchargements, même si le dossier a été déplacé.
+    $telechargements = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path
+    # La corbeille est un dossier caché par disque, avec un sous-dossier par compte.
+    $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+    $corbeilles = $disques | ForEach-Object { $_.DeviceID + '\$Recycle.Bin\' + $sid }
     @{
         Poste            = $env:COMPUTERNAME
         Windows          = "$($os.Caption) ($($os.BuildNumber))"
         Jours            = ((Get-Date) - $os.LastBootUpTime).Days
         MemoireLibre     = [math]::Round($os.FreePhysicalMemory / 1MB, 1)
         MemoireTotale    = [math]::Round($os.TotalVisibleMemorySize / 1MB, 1)
-        Disques          = @(Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' | Where-Object Size | ForEach-Object {
+        Disques          = @($disques | ForEach-Object {
             @{ Nom = $_.DeviceID; Pourcent = [math]::Round(100 * $_.FreeSpace / $_.Size); LibreGo = [math]::Round($_.FreeSpace / 1GB) }
         })
+        TelechargementsGo = [math]::Round((Get-Taille $telechargements) / 1GB, 1)
+        CorbeilleGo      = [math]::Round((Get-Taille $corbeilles) / 1GB, 1)
         Passerelle       = $ip
         PasserelleRepond = [bool]($ip -and (Test-Connection $ip -Count 1 -Quiet))
         Dns              = [bool](Resolve-DnsName 'www.wikipedia.org' -QuickTimeout -ErrorAction SilentlyContinue)
@@ -39,6 +53,8 @@ function Format-Rapport($e) {
     "Allumé depuis    : $($e.Jours) jour(s)"
     "Mémoire libre    : $($e.MemoireLibre) Go sur $($e.MemoireTotale) Go"
     foreach ($d in $e.Disques) { "Disque $($d.Nom)        : $($d.Pourcent) % libre ($($d.LibreGo) Go)" }
+    "Téléchargements  : $($e.TelechargementsGo) Go"
+    "Corbeille        : $($e.CorbeilleGo) Go"
     if ($e.Passerelle) { "Passerelle       : $($e.Passerelle), $($reponse[$e.PasserelleRepond])" }
     else { "Passerelle       : aucune" }
     "DNS              : $($reponse[$e.Dns])"
