@@ -16,6 +16,7 @@ Test-Cas 'poste sain'          @{}                                              
 Test-Cas 'disque presque plein' @{ Disques = @(@{ Nom = 'C:'; Pourcent = 9; LibreGo = 5 }) } 'Disque C: presque plein (9 % libre)'
 Test-Cas 'disque à 10 %'       @{ Disques = @(@{ Nom = 'C:'; Pourcent = 10; LibreGo = 5 }) } 'Rien à signaler.'
 Test-Cas 'jamais redémarré'    @{ Jours = 14 }                                           'allumé depuis 14 jours'
+Test-Cas 'mise à jour en attente' @{ RedemarrageRequis = $true }                        'attend un redémarrage'
 Test-Cas 'peu de mémoire'      @{ MemoireLibre = 0.5 }                                   'Moins de 1 Go'
 Test-Cas 'câble débranché'     @{ Passerelle = $null; PasserelleRepond = $false }        'Pas de passerelle'
 Test-Cas 'DNS en panne'        @{ Dns = $false }                                         'La résolution DNS ne marche pas'

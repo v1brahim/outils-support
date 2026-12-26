@@ -6,6 +6,7 @@ function Get-Alertes($e) {
         if ($d.Pourcent -lt 10) { "Disque $($d.Nom) presque plein ($($d.Pourcent) % libre)" }
     }
     if ($e.Jours -ge 14) { "PC allumé depuis $($e.Jours) jours, un redémarrage peut aider" }
+    if ($e.RedemarrageRequis) { "Une mise à jour attend un redémarrage" }
     if ($e.MemoireLibre -lt 1) { "Moins de 1 Go de mémoire libre" }
     if (-not $e.Passerelle) { "Pas de passerelle : câble, Wi-Fi ou DHCP à vérifier" }
     elseif (-not $e.PasserelleRepond) { "La passerelle $($e.Passerelle) ne répond pas au ping" }
@@ -29,10 +30,14 @@ function Get-Etat {
     # La corbeille est un dossier caché par disque, avec un sous-dossier par compte.
     $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
     $corbeilles = $disques | ForEach-Object { $_.DeviceID + '\$Recycle.Bin\' + $sid }
+    # Windows crée l'une de ces clés quand une mise à jour attend un redémarrage.
+    $cles = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired',
+        'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending'
     @{
         Poste            = $env:COMPUTERNAME
         Windows          = "$($os.Caption) ($($os.BuildNumber))"
         Jours            = ((Get-Date) - $os.LastBootUpTime).Days
+        RedemarrageRequis = (Test-Path $cles) -contains $true
         MemoireLibre     = [math]::Round($os.FreePhysicalMemory / 1MB, 1)
         MemoireTotale    = [math]::Round($os.TotalVisibleMemorySize / 1MB, 1)
         Disques          = @($disques | ForEach-Object {

@@ -29,11 +29,13 @@ DNS              : répond
 À regarder :
 - Disque C: presque plein (6 % libre)
 - PC allumé depuis 41 jours, un redémarrage peut aider
+- Une mise à jour attend un redémarrage
 ```
 
 ## Limites
 
 - Il regarde seulement les disques locaux.
+- Le redémarrage en attente est lu dans deux clés du registre (Windows Update et composants Windows). Un logiciel qui demande un redémarrage d'une autre façon n'est pas signalé.
 - Téléchargements et corbeille sont ceux du compte qui lance le script. Il faut le lancer depuis la session de l'utilisateur.
 - Avec beaucoup de fichiers dans ces dossiers, le script met plus de temps.
 - Une passerelle qui ne répond pas au ping n'est pas forcément en panne : certaines bloquent le ping.
