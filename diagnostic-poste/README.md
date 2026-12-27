@@ -1,6 +1,6 @@
 # diagnostic-poste
 
-Quand un utilisateur dit « mon PC est lent », on lui pose toujours les mêmes questions : quel Windows, depuis quand il est allumé, combien de place sur le disque, qu'est-ce qui la prend, est-ce que le réseau marche. Ce script répond en une fois.
+Quand un utilisateur dit « mon PC est lent », on lui pose toujours les mêmes questions : quel Windows, depuis quand il est allumé, combien de place sur le disque, qu'est-ce qui la prend, quels programmes utilisent la mémoire, est-ce que le réseau marche. Ce script répond en une fois.
 
 ## Utilisation
 
@@ -20,6 +20,12 @@ Poste            : PC-ACCUEIL
 Windows          : Microsoft Windows 11 Professionnel (26100)
 Allumé depuis    : 41 jour(s)
 Mémoire libre    : 2.1 Go sur 8 Go
+Les plus gourmands en mémoire :
+  chrome : 2350 Mo
+  Teams : 780 Mo
+  OUTLOOK : 420 Mo
+  explorer : 210 Mo
+  MsMpEng : 190 Mo
 Disque C:        : 6 % libre (14 Go)
 Téléchargements  : 12.4 Go
 Corbeille        : 3.1 Go
@@ -35,6 +41,8 @@ DNS              : répond
 ## Limites
 
 - Il regarde seulement les disques locaux.
+- La mémoire par programme est une estimation : la mémoire partagée entre plusieurs processus est comptée plusieurs fois.
+- Le rapport contient des noms de programmes. Le relire avant de le joindre à un ticket.
 - Le redémarrage en attente est lu dans deux clés du registre (Windows Update et composants Windows). Un logiciel qui demande un redémarrage d'une autre façon n'est pas signalé.
 - Téléchargements et corbeille sont ceux du compte qui lance le script. Il faut le lancer depuis la session de l'utilisateur.
 - Avec beaucoup de fichiers dans ces dossiers, le script met plus de temps.

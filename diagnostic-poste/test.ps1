@@ -2,7 +2,8 @@
 
 function New-Etat { @{ Poste = 'TEST'; Windows = 'Windows'; Jours = 1; MemoireLibre = 4; MemoireTotale = 8
     Disques = @(@{ Nom = 'C:'; Pourcent = 50; LibreGo = 100 }); Passerelle = '192.168.1.1'; PasserelleRepond = $true; Dns = $true
-    TelechargementsGo = 3.5; CorbeilleGo = 0 } }
+    TelechargementsGo = 3.5; CorbeilleGo = 0
+    Programmes = @(@{ Nom = 'navigateur'; Mo = 900 }) } }
 
 $script:echecs = 0
 function Test-Cas($nom, $changement, $attendu) {
@@ -22,6 +23,15 @@ Test-Cas 'câble débranché'     @{ Passerelle = $null; PasserelleRepond = $fal
 Test-Cas 'DNS en panne'        @{ Dns = $false }                                         'La résolution DNS ne marche pas'
 Test-Cas 'Téléchargements'     @{}                                                       'Téléchargements  : 3.5 Go'
 Test-Cas 'corbeille vide'      @{}                                                       'Corbeille        : 0 Go'
+
+Test-Cas 'programmes affichés'  @{}                                                      'navigateur : 900 Mo'
+
+# Six programmes inventés, dont un en deux processus : 5 gardés, le plus gros d'abord.
+$processus = foreach ($p in ('a', 10), ('b', 60), ('c', 30), ('c', 40), ('d', 50), ('e', 20), ('f', 5)) {
+    [pscustomobject]@{ Name = $p[0]; WorkingSet64 = $p[1] * 1MB }
+}
+$liste = (Get-Programmes $processus | ForEach-Object { "$($_.Nom)=$($_.Mo)" }) -join ' '
+if ($liste -eq 'c=70 b=60 d=50 e=20 a=10') { 'ok     5 programmes les plus gourmands' } else { "ECHEC  programmes : $liste"; $script:echecs++ }
 
 # Taille réelle : un dossier créé pour l'occasion, avec un sous-dossier et un dossier absent.
 $dossier = Join-Path $env:TEMP "test-diagnostic-$PID"

@@ -19,6 +19,13 @@ function Get-Taille([string[]]$chemins) {
         Measure-Object Length -Sum).Sum
 }
 
+# Les 5 programmes qui prennent le plus de mémoire. Les processus de même nom sont additionnés.
+function Get-Programmes($processus) {
+    $processus | Group-Object Name | ForEach-Object {
+        @{ Nom = $_.Name; Mo = [math]::Round(($_.Group | Measure-Object WorkingSet64 -Sum).Sum / 1MB) }
+    } | Sort-Object { $_.Mo } -Descending | Select-Object -First 5
+}
+
 function Get-Etat {
     $os = Get-CimInstance Win32_OperatingSystem
     $route = Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue |
@@ -40,6 +47,7 @@ function Get-Etat {
         RedemarrageRequis = (Test-Path $cles) -contains $true
         MemoireLibre     = [math]::Round($os.FreePhysicalMemory / 1MB, 1)
         MemoireTotale    = [math]::Round($os.TotalVisibleMemorySize / 1MB, 1)
+        Programmes       = @(Get-Programmes (Get-Process))
         Disques          = @($disques | ForEach-Object {
             @{ Nom = $_.DeviceID; Pourcent = [math]::Round(100 * $_.FreeSpace / $_.Size); LibreGo = [math]::Round($_.FreeSpace / 1GB) }
         })
@@ -57,6 +65,8 @@ function Format-Rapport($e) {
     "Windows          : $($e.Windows)"
     "Allumé depuis    : $($e.Jours) jour(s)"
     "Mémoire libre    : $($e.MemoireLibre) Go sur $($e.MemoireTotale) Go"
+    'Les plus gourmands en mémoire :'
+    foreach ($p in $e.Programmes) { "  $($p.Nom) : $($p.Mo) Mo" }
     foreach ($d in $e.Disques) { "Disque $($d.Nom)        : $($d.Pourcent) % libre ($($d.LibreGo) Go)" }
     "Téléchargements  : $($e.TelechargementsGo) Go"
     "Corbeille        : $($e.CorbeilleGo) Go"
