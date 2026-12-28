@@ -26,11 +26,27 @@ function Get-Programmes($processus) {
     } | Sort-Object { $_.Mo } -Descending | Select-Object -First 5
 }
 
+# Type de la carte qui mène à la passerelle, avec le signal en Wi-Fi.
+# « netsh » : sortie de « netsh wlan show interfaces ».
+function Get-Connexion($support, $netsh) {
+    if ($support -eq '802.3') { 'câble' }
+    elseif ($support -like '*802.11') {
+        # shortcut: premier signal trouvé, à relier à la bonne carte si un PC a deux cartes Wi-Fi.
+        if (($netsh -join "`n") -match '(?m)^\s*Signal\s*:\s*(\d+)\s*%') { "Wi-Fi, signal $($Matches[1]) %" }
+        else { 'Wi-Fi, signal non lu' }
+    }
+    else { 'autre' }
+}
+
 function Get-Etat {
     $os = Get-CimInstance Win32_OperatingSystem
     $route = Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue |
         Sort-Object RouteMetric | Select-Object -First 1
     $ip = if ($route) { $route.NextHop }
+    $connexion = if ($route) {
+        $carte = Get-NetAdapter -InterfaceIndex $route.InterfaceIndex -ErrorAction SilentlyContinue
+        Get-Connexion $carte.PhysicalMediaType (netsh wlan show interfaces)
+    }
     $disques = @(Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' | Where-Object Size)
     # Windows sait où est Téléchargements, même si le dossier a été déplacé.
     $telechargements = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path
@@ -53,6 +69,7 @@ function Get-Etat {
         })
         TelechargementsGo = [math]::Round((Get-Taille $telechargements) / 1GB, 1)
         CorbeilleGo      = [math]::Round((Get-Taille $corbeilles) / 1GB, 1)
+        Connexion        = $connexion
         Passerelle       = $ip
         PasserelleRepond = [bool]($ip -and (Test-Connection $ip -Count 1 -Quiet))
         Dns              = [bool](Resolve-DnsName 'www.wikipedia.org' -QuickTimeout -ErrorAction SilentlyContinue)
@@ -70,6 +87,7 @@ function Format-Rapport($e) {
     foreach ($d in $e.Disques) { "Disque $($d.Nom)        : $($d.Pourcent) % libre ($($d.LibreGo) Go)" }
     "Téléchargements  : $($e.TelechargementsGo) Go"
     "Corbeille        : $($e.CorbeilleGo) Go"
+    if ($e.Connexion) { "Connexion        : $($e.Connexion)" }
     if ($e.Passerelle) { "Passerelle       : $($e.Passerelle), $($reponse[$e.PasserelleRepond])" }
     else { "Passerelle       : aucune" }
     "DNS              : $($reponse[$e.Dns])"

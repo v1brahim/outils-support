@@ -26,6 +26,19 @@ Test-Cas 'corbeille vide'      @{}                                              
 
 Test-Cas 'programmes affichés'  @{}                                                      'navigateur : 900 Mo'
 
+Test-Cas 'connexion affichée'   @{ Connexion = 'câble' }                                  'Connexion        : câble'
+
+# Sorties inventées, au format de « netsh wlan show interfaces ».
+$netsh = '    Nom                    : Wi-Fi', '    Signal                 : 72%'
+foreach ($cas in @(
+        @('802.3', $netsh, 'câble'),
+        @('Native 802.11', $netsh, 'Wi-Fi, signal 72 %'),
+        @('Native 802.11', @(), 'Wi-Fi, signal non lu'),
+        @('Unspecified', $netsh, 'autre'))) {
+    $obtenu = Get-Connexion $cas[0] $cas[1]
+    if ($obtenu -eq $cas[2]) { "ok     connexion $($cas[2])" } else { "ECHEC  connexion : $obtenu"; $script:echecs++ }
+}
+
 # Six programmes inventés, dont un en deux processus : 5 gardés, le plus gros d'abord.
 $processus = foreach ($p in ('a', 10), ('b', 60), ('c', 30), ('c', 40), ('d', 50), ('e', 20), ('f', 5)) {
     [pscustomobject]@{ Name = $p[0]; WorkingSet64 = $p[1] * 1MB }

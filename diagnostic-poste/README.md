@@ -29,6 +29,7 @@ Les plus gourmands en mémoire :
 Disque C:        : 6 % libre (14 Go)
 Téléchargements  : 12.4 Go
 Corbeille        : 3.1 Go
+Connexion        : Wi-Fi, signal 72 %
 Passerelle       : 192.168.1.1, répond
 DNS              : répond
 
@@ -46,6 +47,8 @@ DNS              : répond
 - Le redémarrage en attente est lu dans deux clés du registre (Windows Update et composants Windows). Un logiciel qui demande un redémarrage d'une autre façon n'est pas signalé.
 - Téléchargements et corbeille sont ceux du compte qui lance le script. Il faut le lancer depuis la session de l'utilisateur.
 - Avec beaucoup de fichiers dans ces dossiers, le script met plus de temps.
+- La connexion affichée est celle de la route par défaut. Avec un VPN, elle peut s'afficher « autre ».
+- Le signal Wi-Fi vient de `netsh`. Sur les Windows 11 récents, il faut que la localisation soit activée, sinon le script affiche « signal non lu ».
 - Une passerelle qui ne répond pas au ping n'est pas forcément en panne : certaines bloquent le ping.
 
 ## Test
