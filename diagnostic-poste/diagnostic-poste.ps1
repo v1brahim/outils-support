@@ -1,5 +1,5 @@
 ﻿# Résume l'état d'un PC Windows. Lecture seule.
-param([string]$Sortie)
+param([string]$Sortie, [switch]$Json)
 
 function Get-Alertes($e) {
     foreach ($d in $e.Disques) {
@@ -97,9 +97,16 @@ function Format-Rapport($e) {
     else { 'Rien à signaler.' }
 }
 
+# Les mêmes données, avec les alertes, pour être relues par un autre programme.
+function Format-Json($e) {
+    $e.Alertes = @(Get-Alertes $e)
+    $e | ConvertTo-Json -Depth 3
+}
+
 # Chargé avec « . » (par test.ps1), le script définit les fonctions sans rien lancer.
 if ($MyInvocation.InvocationName -ne '.') {
-    $rapport = Format-Rapport (Get-Etat)
+    $etat = Get-Etat
+    $rapport = if ($Json) { Format-Json $etat } else { Format-Rapport $etat }
     $rapport
     if ($Sortie) { $rapport | Out-File $Sortie -Encoding utf8 }
 }

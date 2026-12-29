@@ -28,6 +28,15 @@ Test-Cas 'programmes affichés'  @{}                                            
 
 Test-Cas 'connexion affichée'   @{ Connexion = 'câble' }                                  'Connexion        : câble'
 
+# Le JSON doit se relire, avec les alertes en liste même s'il n'y en a qu'une ou aucune.
+$e = New-Etat
+$sain = Format-Json $e | ConvertFrom-Json
+$e.Dns = $false
+$panne = Format-Json $e | ConvertFrom-Json
+if ($sain.Alertes -is [array] -and $sain.Alertes.Count -eq 0 -and $panne.Alertes -is [array] -and
+    $panne.Alertes[0] -eq 'La résolution DNS ne marche pas' -and $panne.Disques[0].Pourcent -eq 50) { 'ok     sortie JSON' }
+else { 'ECHEC  sortie JSON'; $script:echecs++ }
+
 # Sorties inventées, au format de « netsh wlan show interfaces ».
 $netsh = '    Nom                    : Wi-Fi', '    Signal                 : 72%'
 foreach ($cas in @(

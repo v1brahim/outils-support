@@ -7,7 +7,10 @@ Quand un utilisateur dit « mon PC est lent », on lui pose toujours les mêmes 
 ```powershell
 powershell -ExecutionPolicy Bypass -File diagnostic-poste.ps1
 powershell -ExecutionPolicy Bypass -File diagnostic-poste.ps1 -Sortie rapport.txt
+powershell -ExecutionPolicy Bypass -File diagnostic-poste.ps1 -Json -Sortie rapport.json
 ```
+
+`-Json` donne les mêmes informations et la liste des alertes en JSON, pour les relire avec un autre programme.
 
 Il fonctionne sans droits administrateur et ne modifie rien.
 
@@ -42,6 +45,7 @@ DNS              : répond
 ## Limites
 
 - Il regarde seulement les disques locaux.
+- Le fichier JSON contient aussi le nom du poste et l'adresse de la passerelle. Ne pas le publier.
 - La mémoire par programme est une estimation : la mémoire partagée entre plusieurs processus est comptée plusieurs fois.
 - Le rapport contient des noms de programmes. Le relire avant de le joindre à un ticket.
 - Le redémarrage en attente est lu dans deux clés du registre (Windows Update et composants Windows). Un logiciel qui demande un redémarrage d'une autre façon n'est pas signalé.
