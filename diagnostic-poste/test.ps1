@@ -48,6 +48,11 @@ foreach ($cas in @(
     if ($obtenu -eq $cas[2]) { "ok     connexion $($cas[2])" } else { "ECHEC  connexion : $obtenu"; $script:echecs++ }
 }
 
+# Deux routes inventées, comme avec un câble et le Wi-Fi branchés en même temps.
+$routes = [pscustomobject]@{ NextHop = 'wifi'; RouteMetric = 0; InterfaceMetric = 50 },
+    [pscustomobject]@{ NextHop = 'cable'; RouteMetric = 0; InterfaceMetric = 25 }
+if ((Get-Route $routes).NextHop -eq 'cable') { 'ok     route prioritaire' } else { 'ECHEC  route prioritaire'; $script:echecs++ }
+
 # Six programmes inventés, dont un en deux processus : 5 gardés, le plus gros d'abord.
 $processus = foreach ($p in ('a', 10), ('b', 60), ('c', 30), ('c', 40), ('d', 50), ('e', 20), ('f', 5)) {
     [pscustomobject]@{ Name = $p[0]; WorkingSet64 = $p[1] * 1MB }

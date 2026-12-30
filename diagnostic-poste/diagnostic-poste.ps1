@@ -38,10 +38,14 @@ function Get-Connexion($support, $netsh) {
     else { 'autre' }
 }
 
+# Windows utilise la route dont la somme des deux métriques est la plus petite.
+function Get-Route($routes) {
+    $routes | Sort-Object { $_.RouteMetric + $_.InterfaceMetric } | Select-Object -First 1
+}
+
 function Get-Etat {
     $os = Get-CimInstance Win32_OperatingSystem
-    $route = Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue |
-        Sort-Object RouteMetric | Select-Object -First 1
+    $route = Get-Route (Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue)
     $ip = if ($route) { $route.NextHop }
     $connexion = if ($route) {
         $carte = Get-NetAdapter -InterfaceIndex $route.InterfaceIndex -ErrorAction SilentlyContinue

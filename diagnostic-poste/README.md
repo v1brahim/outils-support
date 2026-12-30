@@ -45,13 +45,12 @@ DNS              : répond
 ## Limites
 
 - Il regarde seulement les disques locaux.
-- Le fichier JSON contient aussi le nom du poste et l'adresse de la passerelle. Ne pas le publier.
 - La mémoire par programme est une estimation : la mémoire partagée entre plusieurs processus est comptée plusieurs fois.
-- Le rapport contient des noms de programmes. Le relire avant de le joindre à un ticket.
+- Le rapport contient le nom du poste, l'adresse de la passerelle et des noms de programmes. Ne pas le publier, et le relire avant de le joindre à un ticket.
 - Le redémarrage en attente est lu dans deux clés du registre (Windows Update et composants Windows). Un logiciel qui demande un redémarrage d'une autre façon n'est pas signalé.
 - Téléchargements et corbeille sont ceux du compte qui lance le script. Il faut le lancer depuis la session de l'utilisateur.
 - Avec beaucoup de fichiers dans ces dossiers, le script met plus de temps.
-- La connexion affichée est celle de la route par défaut. Avec un VPN, elle peut s'afficher « autre ».
+- La connexion affichée est celle de la route par défaut que Windows utilise en premier. Avec un VPN, elle peut s'afficher « autre ».
 - Le signal Wi-Fi vient de `netsh`. Sur les Windows 11 récents, il faut que la localisation soit activée, sinon le script affiche « signal non lu ».
 - Une passerelle qui ne répond pas au ping n'est pas forcément en panne : certaines bloquent le ping.
 
